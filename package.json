@@ -1,0 +1,18 @@
+{
+  "name": "docker-registry-manager",
+  "version": "1.0.0",
+  "description": "企业内部 Docker 镜像管理后台",
+  "private": true,
+  "workspaces": [
+    "registry-api",
+    "registry-ui"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=registry-api & npm run dev --workspace=registry-ui",
+    "build": "npm run build --workspace=registry-ui",
+    "start": "npm run start --workspace=registry-api"
+  },
+  "keywords": ["docker", "registry", "management"],
+  "author": "",
+  "license": "MIT"
+}

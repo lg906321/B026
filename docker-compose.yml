@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  registry:
+    image: registry:2
+    container_name: docker-registry
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - REGISTRY_STORAGE_DELETE_ENABLED=true
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_NAME=registry-manager
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_DISABLED=false
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_URL=http://registry-api:3001/api/webhook/endpoint
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_HEADERS_Content-Type=application/json
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_TIMEOUT=1s
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_THRESHOLD=5
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_BACKOFF=1s
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_IGNORE_MEDIATYPES=application/octet-stream
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_INCLUDE_ACTIONS=push
+      - REGISTRY_NOTIFICATIONS_ENDPOINTS_0_INCLUDE_MEDIATYPES=application/vnd.docker.distribution.manifest.v2+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json
+    volumes:
+      - registry-data:/var/lib/registry
+
+  registry-api:
+    build:
+      context: ./registry-api
+    container_name: registry-api
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - REGISTRY_URL=http://registry:5000
+      - REGISTRY_USERNAME=${REGISTRY_USERNAME:-}
+      - REGISTRY_PASSWORD=${REGISTRY_PASSWORD:-}
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-me}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-24h}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - DOCKER_IN_DOCKER=true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - trivy-cache:/root/.cache/trivy
+    depends_on:
+      - registry
+
+  registry-ui:
+    build:
+      context: ./registry-ui
+    container_name: registry-ui
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - registry-api
+
+volumes:
+  registry-data:
+  trivy-cache:
